@@ -1,0 +1,35 @@
+# General behavior.
+[general]
+
+# Logging verbosity: trace, debug, info, warn, error.
+log_level = "info"
+
+# Event debounce window for the same rule, in milliseconds.
+debounce_ms = 500
+
+# If a repair attempt fails, wait this long before retrying on later events.
+# There is no separate retry-count key in v0.1.x; this value controls retry backoff.
+retry_backoff_ms = 1000
+
+# One [[rules]] block = one protected subnet -> target interface mapping.
+[[rules]]
+
+# Destination IP range to protect, written in CIDR form.
+# Use /32 for a single IPv4 host or /128 for a single IPv6 host.
+subnet = "172.30.0.0/16"
+
+# The macOS interface this subnet should stay pinned to.
+target_interface = "bridge0"
+
+# Whether this rule is active.
+enabled = true
+
+# Optional free-form note for humans.
+notes = "Protect bridge0 subnet from route drift"
+
+# To protect more than one subnet, add another [[rules]] block:
+# [[rules]]
+# subnet = "192.168.64.0/24"
+# target_interface = "bridge100"
+# enabled = true
+# notes = "Second protected subnet"
