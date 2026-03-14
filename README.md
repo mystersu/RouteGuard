@@ -43,6 +43,12 @@ sudo ./target/release/routeguard install \
 
 If no config exists yet, `install` will create one for you.
 
+After editing the installed config, apply the new config with:
+
+```bash
+sudo routeguard reload
+```
+
 ## What RouteGuard does
 
 - validates config and checks route state at startup
@@ -111,6 +117,7 @@ notes = "Protect bridge0 subnet from route drift"
 
 ```bash
 routeguard check --config /etc/routeguard/config.toml
+sudo routeguard reload
 sudo routeguard run --config /etc/routeguard/config.toml
 sudo routeguard install
 sudo routeguard uninstall
@@ -181,6 +188,12 @@ sudo ./target/release/routeguard install \
 
 如果当前还没有配置文件，`install` 会自动帮你生成。
 
+如果你修改了已经安装的配置文件，可以用下面的命令让新配置生效：
+
+```bash
+sudo routeguard reload
+```
+
 ## RouteGuard 做什么
 
 - 校验配置并在启动时检查当前路由状态
@@ -250,6 +263,7 @@ notes = "Protect bridge0 subnet from route drift"
 
 ```bash
 routeguard check --config /etc/routeguard/config.toml
+sudo routeguard reload
 sudo routeguard run --config /etc/routeguard/config.toml
 sudo routeguard install
 sudo routeguard uninstall

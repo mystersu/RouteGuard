@@ -11,7 +11,9 @@ use clap::{Parser, Subcommand};
 
 use crate::config::AppConfig;
 use crate::daemon::{command_check, command_run};
-use crate::install::{command_install, command_uninstall, InstallOptions, UninstallOptions};
+use crate::install::{
+    command_install, command_reload, command_uninstall, InstallOptions, UninstallOptions,
+};
 
 #[derive(Debug, Parser)]
 #[command(name = "routeguard")]
@@ -28,6 +30,10 @@ enum Commands {
         config: Option<PathBuf>,
     },
     Check {
+        #[arg(long)]
+        config: Option<PathBuf>,
+    },
+    Reload {
         #[arg(long)]
         config: Option<PathBuf>,
     },
@@ -66,6 +72,7 @@ fn run() -> Result<()> {
     match cli.command {
         Commands::Run { config } => command_run(config),
         Commands::Check { config } => command_check(config),
+        Commands::Reload { config } => command_reload(config),
         Commands::Install {
             config,
             install_dir,

@@ -69,6 +69,41 @@ pub fn command_install(opts: InstallOptions) -> Result<()> {
     Ok(())
 }
 
+pub fn command_reload(config_path: Option<PathBuf>) -> Result<()> {
+    ensure_root("reload")?;
+
+    let plist_path = Path::new(DEFAULT_PLIST_PATH);
+    if !plist_path.exists() {
+        bail!(
+            "RouteGuard LaunchDaemon is not installed: {}",
+            plist_path.display()
+        );
+    }
+
+    let config_path = config_path
+        .or_else(|| read_config_path_from_plist(plist_path))
+        .unwrap_or_else(|| PathBuf::from(DEFAULT_CONFIG_PATH));
+    let config = AppConfig::load(&config_path)?;
+    config.validate()?;
+    if config.enabled_rule_count() == 0 {
+        bail!("config is valid but has no enabled rules");
+    }
+
+    println!("Validated config: {}", config_path.display());
+    println!();
+    println!("{}", config.behavior_summary());
+    println!();
+
+    run_command(
+        "/bin/launchctl",
+        &["kickstart", "-k", &format!("system/{SERVICE_LABEL}")],
+        "failed to reload LaunchDaemon",
+    )?;
+
+    println!("Reload complete.");
+    Ok(())
+}
+
 pub fn command_uninstall(opts: UninstallOptions) -> Result<()> {
     ensure_root("uninstall")?;
 
@@ -446,16 +481,40 @@ fn render_plist(binary_path: &Path, config_path: &Path) -> String {
 }
 
 fn read_binary_path_from_plist(plist_path: &Path) -> Option<PathBuf> {
+    read_program_arguments_from_plist(plist_path)?
+        .into_iter()
+        .next()
+        .map(PathBuf::from)
+}
+
+fn read_config_path_from_plist(plist_path: &Path) -> Option<PathBuf> {
+    let args = read_program_arguments_from_plist(plist_path)?;
+    let config_index = args.iter().position(|arg| arg == "--config")?;
+    args.get(config_index + 1).map(PathBuf::from)
+}
+
+fn read_program_arguments_from_plist(plist_path: &Path) -> Option<Vec<String>> {
     let raw = fs::read_to_string(plist_path).ok()?;
     let key_index = raw.find("<key>ProgramArguments</key>")?;
     let remainder = &raw[key_index..];
     let array_start = remainder.find("<array>")?;
     let array_end = remainder.find("</array>")?;
     let array_body = &remainder[array_start + "<array>".len()..array_end];
-    let first_string_start = array_body.find("<string>")? + "<string>".len();
-    let first_string_end = array_body[first_string_start..].find("</string>")? + first_string_start;
-    let value = &array_body[first_string_start..first_string_end];
-    Some(PathBuf::from(xml_unescape(value)))
+    let mut args = Vec::new();
+    let mut rest = array_body;
+
+    loop {
+        let start = rest.find("<string>")?;
+        let value_start = start + "<string>".len();
+        let value_end = rest[value_start..].find("</string>")? + value_start;
+        args.push(xml_unescape(&rest[value_start..value_end]));
+        rest = &rest[value_end + "</string>".len()..];
+        if !rest.contains("<string>") {
+            break;
+        }
+    }
+
+    Some(args)
 }
 
 fn remove_dir_if_empty(path: Option<&Path>) {
